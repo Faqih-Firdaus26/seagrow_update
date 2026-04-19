@@ -91,6 +91,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
               {loading ? 'Masuk...' : 'Masuk'}
             </button>
           </form>
+          
 
           <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12,
             marginTop: 20, marginBottom: 0 }}>
