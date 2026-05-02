@@ -1,0 +1,219 @@
+[
+  {
+    "timestamp": "2025-10-18T06:43:59.965627",
+    "suhu": {
+      "raw": 29.56,
+      "calibrated": 29.53,
+      "correction": -0.0268,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 68.0,
+      "calibrated": 0.0,
+      "correction": -68.0,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 5.29,
+      "calibrated": 5.97,
+      "correction": 0.6762,
+      "unit": "pH",
+      "mlr_prediction": 6.18,
+      "mlr_deviation": 0.2186,
+      "mlr_warning": false
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": false,
+      "ph_valid": true,
+      "mlr_valid": true,
+      "all_valid": false
+    }
+  },
+  {
+    "timestamp": "2025-10-18T06:43:59.967291",
+    "suhu": {
+      "raw": 29.5,
+      "calibrated": 29.45,
+      "correction": -0.0457,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 1969.0,
+      "calibrated": 4652.74,
+      "correction": 2683.74,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 6.49,
+      "calibrated": 6.77,
+      "correction": 0.2777,
+      "unit": "pH",
+      "mlr_prediction": 7.29,
+      "mlr_deviation": 0.5251,
+      "mlr_warning": true
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": true,
+      "ph_valid": true,
+      "mlr_valid": false,
+      "all_valid": false
+    }
+  },
+  {
+    "timestamp": "2025-10-18T06:43:59.968730",
+    "suhu": {
+      "raw": 29.31,
+      "calibrated": 29.41,
+      "correction": 0.0995,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 8359.0,
+      "calibrated": 16386.98,
+      "correction": 8027.98,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 6.81,
+      "calibrated": 7.0,
+      "correction": 0.1929,
+      "unit": "pH",
+      "mlr_prediction": 9.91,
+      "mlr_deviation": 2.904,
+      "mlr_warning": true
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": true,
+      "ph_valid": true,
+      "mlr_valid": false,
+      "all_valid": false
+    }
+  },
+  {
+    "timestamp": "2025-10-18T06:43:59.970237",
+    "suhu": {
+      "raw": 29.25,
+      "calibrated": 29.25,
+      "correction": 0.0042,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 12326.0,
+      "calibrated": 18553.88,
+      "correction": 6227.88,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 7.24,
+      "calibrated": 7.33,
+      "correction": 0.0931,
+      "unit": "pH",
+      "mlr_prediction": 10.56,
+      "mlr_deviation": 3.2265,
+      "mlr_warning": true
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": true,
+      "ph_valid": true,
+      "mlr_valid": false,
+      "all_valid": false
+    }
+  },
+  {
+    "timestamp": "2025-10-18T06:43:59.971637",
+    "suhu": {
+      "raw": 29.19,
+      "calibrated": 29.09,
+      "correction": -0.097,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 13710.0,
+      "calibrated": 18650.28,
+      "correction": 4940.28,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 7.44,
+      "calibrated": 7.49,
+      "correction": 0.0523,
+      "unit": "pH",
+      "mlr_prediction": 10.76,
+      "mlr_deviation": 3.2668,
+      "mlr_warning": true
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": true,
+      "ph_valid": true,
+      "mlr_valid": false,
+      "all_valid": false
+    }
+  },
+  {
+    "timestamp": "2025-10-18T06:43:59.973050",
+    "suhu": {
+      "raw": 29.25,
+      "calibrated": 29.25,
+      "correction": 0.0042,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 18003.0,
+      "calibrated": 18643.43,
+      "correction": 640.43,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 8.21,
+      "calibrated": 8.14,
+      "correction": -0.0721,
+      "unit": "pH",
+      "mlr_prediction": 10.58,
+      "mlr_deviation": 2.4413,
+      "mlr_warning": true
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": true,
+      "ph_valid": true,
+      "mlr_valid": false,
+      "all_valid": false
+    }
+  },
+  {
+    "timestamp": "2025-10-18T06:43:59.974571",
+    "suhu": {
+      "raw": 29.44,
+      "calibrated": 29.48,
+      "correction": 0.0426,
+      "unit": "\u00b0C"
+    },
+    "salinitas": {
+      "raw": 21757.0,
+      "calibrated": 21687.51,
+      "correction": -69.49,
+      "unit": "ppm"
+    },
+    "ph": {
+      "raw": 9.6,
+      "calibrated": 9.44,
+      "correction": -0.1642,
+      "unit": "pH",
+      "mlr_prediction": 10.99,
+      "mlr_deviation": 1.5537,
+      "mlr_warning": true
+    },
+    "validation": {
+      "suhu_valid": true,
+      "salinitas_valid": true,
+      "ph_valid": true,
+      "mlr_valid": false,
+      "all_valid": false
+    }
+  }
+]

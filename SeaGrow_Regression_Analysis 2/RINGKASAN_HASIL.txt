@@ -1,0 +1,302 @@
+================================================================================
+          RINGKASAN HASIL ANALISIS REGRESI DATA SENSOR SEAGROW
+================================================================================
+
+PROYEK    : SeaGrow - Sistem Monitoring Budidaya Rumput Laut Gracilaria Sp.
+KELOMPOK  : 21.15
+INSTITUSI : Universitas Singaperbangsa Karawang
+TANGGAL   : Oktober 2025
+
+================================================================================
+                            DATASET INFORMATION
+================================================================================
+
+1. SENSOR SUHU (30 pengukuran)
+   - Sensor: DS18B20
+   - Range Sensor: 29.12°C - 29.62°C
+   - Range Aktual: 29.0°C - 29.9°C
+   - Rata-rata Sensor: 29.35°C
+   - Rata-rata Aktual: 29.37°C
+
+2. SENSOR SALINITAS (30 sampel)
+   - Range Aktual: 256 - 21,900 ppm
+   - Range Terukur: 68 - 21,757 ppm
+   - Rata-rata Aktual: 6,680.03 ppm
+   - Rata-rata Terukur: 11,217.00 ppm
+
+3. SENSOR pH (5 sampel)
+   - Sensor: PH4502C
+   - Range Aktual: 4.0 - 10.0
+   - Range Terukur: 5.29 - 9.60
+   - Rata-rata Aktual: 7.41
+   - Rata-rata Terukur: 7.66
+
+================================================================================
+                        POLYNOMIAL REGRESSION RESULTS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ SENSOR SUHU - Polynomial Degree 4                                           │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ R² Score          : 0.6291                                                  │
+│ MSE               : 0.0188                                                  │
+│ RMSE              : 0.1370                                                  │
+│ MAE               : 0.1014                                                  │
+│ MAPE              : 0.34%                                                   │
+│                                                                             │
+│ KESIMPULAN:                                                                 │
+│ ✓ Performa MODERAT dengan akurasi tinggi (MAPE < 1%)                       │
+│ ✓ Model dapat digunakan untuk kalibrasi sensor suhu                        │
+│ ✓ Polynomial degree 4 memberikan fitting terbaik                           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ SENSOR SALINITAS - Polynomial Degree 4 ⭐⭐⭐                                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ R² Score          : 0.9978                                                  │
+│ MSE               : 97,848.36                                               │
+│ RMSE              : 312.81                                                  │
+│ MAE               : 230.79                                                  │
+│ MAPE              : 9.38%                                                   │
+│                                                                             │
+│ KESIMPULAN:                                                                 │
+│ ✓ Performa EXCELLENT! R² mendekati 1.0                                     │
+│ ✓ Model SANGAT COCOK untuk koreksi pembacaan sensor salinitas              │
+│ ✓ Polynomial degree 4 memberikan akurasi prediksi sangat tinggi            │
+│ ✓ REKOMENDASI: Implementasi di firmware ESP32 untuk auto-calibration       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ SENSOR pH - Polynomial Degree 2 ⭐⭐                                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ R² Score          : 0.9789                                                  │
+│ MSE               : 0.0564                                                  │
+│ RMSE              : 0.2374                                                  │
+│ MAE               : 0.2045                                                  │
+│ MAPE              : 2.52%                                                   │
+│                                                                             │
+│ KESIMPULAN:                                                                 │
+│ ✓ Performa SANGAT BAIK dengan R² > 0.97                                    │
+│ ✓ Model OPTIMAL untuk kalibrasi sensor pH                                  │
+│ ✓ Polynomial degree 2 (quadratic) sudah cukup akurat                       │
+│ ✓ REKOMENDASI: Implementasi untuk auto-calibration sensor pH               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+                      MULTI-LINEAR REGRESSION RESULTS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ MODEL 1: Prediksi SUHU dari Salinitas dan pH                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ R² Train          : 0.0701                                                  │
+│ R² Test           : 0.2075                                                  │
+│ MAPE Test         : 0.44%                                                   │
+│                                                                             │
+│ Persamaan Model:                                                            │
+│ Suhu = 29.3634 + 0.0284*Salinitas - 0.0820*pH                              │
+│                                                                             │
+│ KESIMPULAN:                                                                 │
+│ ✗ Performa RENDAH (R² < 0.3)                                               │
+│ ✗ Suhu tidak memiliki korelasi linear kuat dengan salinitas dan pH         │
+│ ✗ Sebaiknya mengukur suhu secara langsung, bukan prediksi                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ MODEL 2: Prediksi SALINITAS dari Suhu dan pH                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ R² Train          : 0.8665                                                  │
+│ R² Test           : 0.4679                                                  │
+│ MAPE Test         : 22.77%                                                  │
+│                                                                             │
+│ Persamaan Model:                                                            │
+│ Salinitas = 10969.09 - 955.88*Suhu + 5987.33*pH                            │
+│                                                                             │
+│ KESIMPULAN:                                                                 │
+│ ~ Performa MODERAT pada training, menurun di testing                       │
+│ ~ Ada korelasi dengan suhu dan pH, namun tidak sangat kuat                 │
+│ ~ MAPE cukup tinggi (> 20%), tidak direkomendasikan untuk prediksi akurat  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ MODEL 3: Prediksi pH dari Suhu dan Salinitas ⭐                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ R² Train          : 0.7936                                                  │
+│ R² Test           : 0.8432                                                  │
+│ MAPE Test         : 4.14%                                                   │
+│                                                                             │
+│ Persamaan Model:                                                            │
+│ pH = 7.8078 - 0.2353*Suhu + 0.0000000012*Salinitas                         │
+│                                                                             │
+│ KESIMPULAN:                                                                 │
+│ ✓ Performa BAIK dengan R² > 0.84                                           │
+│ ✓ pH memiliki korelasi yang baik dengan suhu dan salinitas                 │
+│ ✓ Model dapat digunakan untuk estimasi pH                                  │
+│ ✓ REKOMENDASI: Gunakan untuk validasi silang pembacaan sensor pH           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+                         FEATURE IMPORTANCE (MLR)
+================================================================================
+
+Prediksi SUHU:
+  • Salinitas  : +0.0284 (pengaruh kecil, positif)
+  • pH         : -0.0820 (pengaruh kecil, negatif)
+  → Kedua variabel memiliki pengaruh sangat kecil terhadap suhu
+
+Prediksi SALINITAS:
+  • Suhu       : -955.88 (pengaruh besar, negatif)
+  • pH         : +5987.33 (pengaruh sangat besar, positif)
+  → pH memiliki pengaruh dominan terhadap salinitas terukur
+
+Prediksi pH:
+  • Suhu       : -0.2353 (pengaruh moderat, negatif)
+  • Salinitas  : +0.0000000012 (pengaruh sangat kecil, positif)
+  → Suhu memiliki pengaruh lebih besar dibanding salinitas
+
+================================================================================
+                         REKOMENDASI IMPLEMENTASI
+================================================================================
+
+🎯 PRIORITAS TINGGI - Implementasi Segera:
+
+1. AUTO-CALIBRATION SENSOR SALINITAS
+   ✓ Model: Polynomial Degree 4 (R² = 0.9978)
+   ✓ Implementasi di firmware ESP32
+   ✓ Real-time correction untuk pembacaan sensor
+   ✓ Update koefisien polynomial dalam konfigurasi
+   ✓ Expected improvement: Akurasi prediksi > 90%
+
+2. AUTO-CALIBRATION SENSOR pH
+   ✓ Model: Polynomial Degree 2 (R² = 0.9789)
+   ✓ Implementasi di firmware ESP32
+   ✓ Quadratic correction formula
+   ✓ Expected improvement: MAPE < 3%
+
+🎯 PRIORITAS SEDANG - Untuk Pengembangan:
+
+3. KALIBRASI SENSOR SUHU
+   ✓ Model: Polynomial Degree 4 (R² = 0.6291)
+   ✓ Periodic calibration (setiap 3 bulan)
+   ✓ Monitor drift sensor dari baseline
+
+4. VALIDASI SILANG pH
+   ✓ Gunakan MLR Model 3 untuk cross-validation
+   ✓ Trigger alarm jika deviasi > 10% dari prediksi
+   ✓ Early warning system untuk sensor malfunction
+
+🎯 MONITORING & MAINTENANCE:
+
+5. DATA LOGGING
+   ✓ Catat pembacaan sensor asli dan terkoreksi
+   ✓ Simpan untuk analisis historis
+   ✓ Re-training model setiap 6 bulan
+
+6. ANOMALY DETECTION
+   ✓ Bandingkan prediksi model vs pembacaan aktual
+   ✓ Alert jika MAPE > threshold
+   ✓ Notifikasi untuk pengecekan sensor
+
+7. MODEL UPDATE WORKFLOW
+   ✓ Collect new field data (minimum 50 samples)
+   ✓ Re-train polynomial regression models
+   ✓ Validate dengan test set baru
+   ✓ Deploy updated coefficients ke ESP32
+
+================================================================================
+                            PERBANDINGAN MODEL
+================================================================================
+
+                    │ Polynomial Regression  │ Multi-Linear Regression
+────────────────────┼────────────────────────┼──────────────────────────
+Sensor Suhu         │ R²=0.63, MAPE=0.34%   │ R²=0.21, MAPE=0.44%
+                    │ ✓ RECOMMENDED          │ ✗ Not recommended
+────────────────────┼────────────────────────┼──────────────────────────
+Sensor Salinitas    │ R²=0.998, MAPE=9.38%  │ R²=0.47, MAPE=22.77%
+                    │ ✓✓ HIGHLY RECOMMENDED  │ ✗ Not recommended
+────────────────────┼────────────────────────┼──────────────────────────
+Sensor pH           │ R²=0.979, MAPE=2.52%  │ R²=0.84, MAPE=4.14%
+                    │ ✓✓ HIGHLY RECOMMENDED  │ ✓ Good for validation
+
+KESIMPULAN UTAMA:
+• Polynomial Regression UNGGUL untuk kalibrasi sensor individual
+• Multi-Linear Regression BAIK untuk validasi silang (khususnya pH)
+• Implementasi HYBRID: Polynomial untuk koreksi + MLR untuk validasi
+
+================================================================================
+                              OUTPUT FILES
+================================================================================
+
+📊 VISUALISASI:
+  1. polynomial_regression_analysis.png       (661 KB)
+  2. multi_linear_regression_analysis.png     (769 KB)
+  3. model_performance_comparison.png         (308 KB)
+  4. mlr_feature_coefficients.png             (173 KB)
+
+📈 HASIL EVALUASI:
+  5. polynomial_regression_results.csv        (400 bytes)
+  6. multi_linear_regression_results.csv      (705 bytes)
+  7. combined_sensor_data.csv                 (1.8 KB)
+
+🔮 PREDIKSI MODEL:
+  8. model_predictions_suhu.csv               (736 bytes)
+  9. model_predictions_salinitas.csv          (762 bytes)
+  10. model_predictions_ph.csv                (141 bytes)
+
+📓 KODE & DOKUMENTASI:
+  11. regression_analysis.py                  (31 KB)
+  12. SeaGrow_Regression_Analysis.ipynb       (23 KB)
+  13. README.md                                (8.6 KB)
+  14. RINGKASAN_HASIL.txt                     (ini file)
+
+================================================================================
+                            TECHNICAL DETAILS
+================================================================================
+
+LIBRARY VERSIONS:
+  • Python: 3.12+
+  • NumPy: 1.21+
+  • Pandas: 1.3+
+  • Scikit-learn: 0.24+
+  • Matplotlib: 3.4+
+  • Seaborn: 0.11+
+
+TRAINING CONFIGURATION:
+  • Train-Test Split: 80-20
+  • Random State: 42
+  • Polynomial Degrees Tested: 1, 2, 3, 4
+  • Standardization: StandardScaler (untuk MLR)
+  • Cross-Validation: Not applied (small dataset)
+
+EVALUATION METRICS:
+  • MSE  : Mean Squared Error
+  • RMSE : Root Mean Squared Error
+  • MAE  : Mean Absolute Error
+  • R²   : Coefficient of Determination
+  • MAPE : Mean Absolute Percentage Error
+
+================================================================================
+                              CONTACT INFO
+================================================================================
+
+TIM PENGEMBANG:
+  • Muhammad Faqih Al Firdaus
+  • Rafli Alfian
+  • Alif Ramadhan
+
+PEMBIMBING:
+  • Ulinnuha Latifa S.T., M.T. (Pembimbing Utama)
+  • Reni Rahmadewi. S.T., M.T. (Pembimbing Pendamping)
+
+INSTITUSI:
+  Program Studi Teknik Elektro
+  Fakultas Teknik
+  Universitas Singaperbangsa Karawang
+  
+  Website: elektro.ft.unsika.ac.id
+  Email: teknik.elektro@ft.unsika.ac.id
+
+================================================================================
+                            © 2025 KELOMPOK 21.15
+       "Enhancing Gracilaria Sp. Seaweed Cultivation through IoT"
+================================================================================

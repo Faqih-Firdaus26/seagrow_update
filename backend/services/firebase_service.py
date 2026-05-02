@@ -84,6 +84,14 @@ def push_sensor_to_firebase(data: dict):
         "status":     data.get("status", "online"),
         "timestamp":  datetime.now().isoformat(),
     }
+    calibration = data.get("calibration")
+    if isinstance(calibration, dict):
+        payload["calibration"] = calibration
+        # Duplicate critical fields at top level for lightweight frontend usage.
+        if isinstance(calibration.get("calibrated"), dict):
+            payload["calibrated"] = calibration["calibrated"]
+        if isinstance(calibration.get("validation"), dict):
+            payload["validation"] = calibration["validation"]
 
     try:
         # 1. Update realtime (overwrite)

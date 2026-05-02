@@ -1,0 +1,8 @@
+[
+  {
+    "timestamp": "2025-10-18T06:41:16.022383",
+    "suhu": {
+      "raw": 29.44,
+      "calibrated": -4.5,
+      "correction": -33.9367,
+      "valid": 

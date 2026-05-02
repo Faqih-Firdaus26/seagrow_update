@@ -1,0 +1,17 @@
+# Scratchpad
+
+## Current task: ML Backend Integration (in progress)
+[X] Review notebook artifacts and current backend sensor flow.
+[X] Add backend ML inference service with safe fallback.
+[X] Wire inference into sensor POST/GET endpoints with backward compatibility.
+[X] Enrich Firebase payload with calibration info.
+[X] Add backend env/dependencies for model loading.
+[X] Verify endpoint flow and fallback behavior.
+
+# Lessons
+
+- Gunicorn: avoid `--factory app:create_app` (not supported on older gunicorn); use `wsgi:app` with `wsgi.py` calling `create_app()`.
+- Docker: mount folder `./secrets` → `/app/secrets` and set `FIREBASE_CRED_PATH=/app/secrets/firebase-admin.json` — avoid bind-mounting a single JSON file that did not exist on first `up` (Docker can create a directory with that name).
+- SeaGrow Docker stack: `docker compose up` runs **mysql**, **backend** (Gunicorn :5001), **frontend** (nginx :8080). Place Firebase service account at `secrets/firebase-admin.json` (or empty file to skip Firebase). `VITE_API_BASE_URL` must be a URL the **browser** can reach (default `http://localhost:5001`), not the Docker service name `backend`.
+- Project venv lives at `./venv` (repo root tools); backend has its own `backend/venv` on some setups—prefer `./venv` per user rules when running Python tools from repo root.
+- SeaGrow ML model location should be inside backend (`backend/ml/trained_models.pkl`) so local and Docker runtime use one consistent default path.

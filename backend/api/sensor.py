@@ -15,6 +15,7 @@ from services.firebase_service import (
     push_sensor_to_firebase,
     is_firebase_ready,
 )
+from services.ml_inference_service import ml_inference_service
 
 sensor_bp = Blueprint("sensor", __name__)
 
@@ -32,6 +33,11 @@ OFFLINE_RESPONSE = {
     "loraStatus": "offline",
     "status":     "offline",
     "timestamp":  None,
+    "calibration": {
+        "mlApplied": False,
+        "reason": "No sensor data available",
+        "raw": {"tempC": None, "salinity": None, "pH": None},
+    },
 }
 
 
@@ -41,6 +47,11 @@ def ok(data=None, message="OK", status=200):
 
 def error(msg, status=400):
     return jsonify({"success": False, "message": msg}), status
+
+
+def _with_calibration(data: dict) -> dict:
+    """Attach ML calibration block while preserving existing payload shape."""
+    return ml_inference_service.calibrate_sensor_payload(data)
 
 
 # ─── POST /api/sensor/reading ─────────────────────────────────────────────────
@@ -77,7 +88,7 @@ def post_reading():
     if not has_sensor:
         return error("Minimal satu field sensor harus ada: pH / salinity / tempC", 400)
 
-    # Simpan ke MySQL
+    # Simpan data mentah ke MySQL untuk backward compatibility.
     reading = SensorReading(
         device_id=data.get("deviceId", "SEAGROW-T001"),
         message_id=data.get("messageID", data.get("messageId")),
@@ -95,11 +106,14 @@ def post_reading():
     db.session.add(reading)
     db.session.commit()
 
-    # Push ke Firebase (realtime sync)
-    push_sensor_to_firebase(data)
+    # Build response payload yang seragam dengan endpoint GET.
+    reading_payload = _with_calibration(reading.to_dict())
+
+    # Push ke Firebase (realtime sync) dengan data + kalibrasi.
+    push_sensor_to_firebase(reading_payload)
 
     return ok(
-        data={"deviceId": data.get("deviceId", "SEAGROW-T001")},
+        data=reading_payload,
         message="Data sensor berhasil disimpan",
         status=201,
     )
@@ -114,7 +128,7 @@ def get_latest():
     reading = SensorReading.query.order_by(SensorReading.timestamp.desc()).first()
     if reading is None:
         return ok(data=OFFLINE_RESPONSE)
-    return ok(data=reading.to_dict())
+    return ok(data=_with_calibration(reading.to_dict()))
 
 
 # ─── GET /api/sensor/history ─────────────────────────────────────────────────
@@ -130,7 +144,7 @@ def get_history():
         .limit(limit)
         .all()
     )
-    return ok(data=[r.to_dict() for r in rows])
+    return ok(data=[_with_calibration(r.to_dict()) for r in rows])
 
 
 # ─── GET /api/sensor/status ───────────────────────────────────────────────────
