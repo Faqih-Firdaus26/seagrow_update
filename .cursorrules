@@ -15,3 +15,6 @@
 - SeaGrow Docker stack: `docker compose up` runs **mysql**, **backend** (Gunicorn :5001), **frontend** (nginx :8080). Place Firebase service account at `secrets/firebase-admin.json` (or empty file to skip Firebase). `VITE_API_BASE_URL` must be a URL the **browser** can reach (default `http://localhost:5001`), not the Docker service name `backend`.
 - Project venv lives at `./venv` (repo root tools); backend has its own `backend/venv` on some setups—prefer `./venv` per user rules when running Python tools from repo root.
 - SeaGrow ML model location should be inside backend (`backend/ml/trained_models.pkl`) so local and Docker runtime use one consistent default path.
+- Backend container expects `backend/wsgi.py` because Dockerfile copies it and Gunicorn runs `wsgi:app`.
+- Frontend Docker build must ignore local `node_modules` via `frontend/.dockerignore`; otherwise `COPY . .` can overwrite executable bits and break `tsc`.
+- Frontend TypeScript build requires `frontend/src/vite-env.d.ts` with `/// <reference types=\"vite/client\" />` for `import.meta.env` typing.
