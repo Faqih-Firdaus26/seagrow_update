@@ -1,1 +1,37 @@
-*.json
+# ─── Secrets ─────────────────────────────────────────────────────────────────
+# Catatan: `.gitignore` hanya berlaku untuk file yang BELUM di-track git.
+# Kalau file rahasia sudah terlanjur ke-commit, harus `git rm --cached` dulu.
+.env
+.env.*
+!.env.example
+
+# Firebase service account key — JANGAN pernah di-commit
+secrets/*
+!secrets/.gitkeep
+**/firebase-admin.json
+**/*firebase-adminsdk*.json
+**/serviceAccountKey.json
+
+# ─── Python ──────────────────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ─── Node ────────────────────────────────────────────────────────────────────
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+*.log
+
+# ─── OS / Editor ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
