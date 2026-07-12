@@ -67,6 +67,70 @@ class SensorReading(db.Model):
         }
 
 
+class Schedule(db.Model):
+    """
+    Satu siklus budidaya, dimulai dari tanggal tebar benih (start_date).
+
+    Setelan siklus disimpan di sini (bukan konstanta di kode) supaya user bisa
+    mengubahnya dari dashboard tanpa deploy ulang.
+
+    Dua "durasi" yang WAJIB dibedakan:
+      - motor_sec    : berapa DETIK stepper berputar untuk mengangkat/menurunkan
+      - drying_hours : berapa JAM jaring dibiarkan di atas untuk menjemur
+    """
+    __tablename__ = "schedules"
+
+    id         = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    start_date = db.Column(db.Date, nullable=False)
+
+    drying_hours   = db.Column(db.Integer, nullable=False, default=5)   # 1–10 jam
+    motor_sec      = db.Column(db.Integer, nullable=False, default=25)  # 20–30 detik
+    interval_days  = db.Column(db.Integer, nullable=False, default=10)  # jemur tiap 10 hari
+
+    harvested_at = db.Column(db.DateTime, nullable=True)  # terisi saat siklus selesai
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "startDate":     self.start_date.isoformat() if self.start_date else None,
+            "dryingHours":   self.drying_hours,
+            "motorSec":      self.motor_sec,
+            "intervalDays":  self.interval_days,
+            "harvestedAt":   self.harvested_at.isoformat() if self.harvested_at else None,
+            "createdAt":     self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class DryingSession(db.Model):
+    """
+    Catatan setiap penjemuran.
+
+    Selain jadi riwayat, tabel ini adalah pengaman anti-dobel: scheduler menolak
+    menjemur kalau day_index untuk siklus ini sudah pernah tercatat. Tanpa ini,
+    scheduler yang berjalan tiap 10 menit akan mengangkat jaring berkali-kali
+    sepanjang hari ke-10.
+    """
+    __tablename__ = "drying_sessions"
+
+    id          = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    schedule_id = db.Column(db.Integer, nullable=False, index=True)
+    day_index   = db.Column(db.Integer, nullable=False)   # umur benih (hari) saat dijemur
+    drying_hours = db.Column(db.Integer, nullable=False)
+    triggered_by = db.Column(db.String(20), nullable=False, default="auto")  # auto | manual
+    started_at  = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "scheduleId":  self.schedule_id,
+            "dayIndex":    self.day_index,
+            "dryingHours": self.drying_hours,
+            "triggeredBy": self.triggered_by,
+            "startedAt":   self.started_at.isoformat() if self.started_at else None,
+        }
+
+
 class ControlLog(db.Model):
     __tablename__ = "control_logs"
 

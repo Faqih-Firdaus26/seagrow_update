@@ -117,3 +117,21 @@ def net_status():
     """Cek status stepper saat ini dari Firebase."""
     status = get_net_command_status()
     return ok(data=status)
+
+
+@control_bp.get("/logs")
+@jwt_required()
+def control_logs():
+    """
+    Riwayat perintah jaring dari MySQL — sumber data grafik "Aktivitas Panen".
+    Filter opsional: ?action=lift untuk hanya mengambil aksi panen.
+    """
+    limit  = min(int(request.args.get("limit", 20)), 100)
+    action = request.args.get("action")
+
+    q = ControlLog.query
+    if action:
+        q = q.filter_by(action=action)
+
+    rows = q.order_by(ControlLog.timestamp.desc(), ControlLog.id.desc()).limit(limit).all()
+    return ok(data=[r.to_dict() for r in rows])

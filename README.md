@@ -98,7 +98,7 @@ JWT_SECRET_KEY=ganti-dengan-string-random-aman
 # Firebase — download dari Firebase Console
 # Project Settings → Service Accounts → Generate new private key
 FIREBASE_CRED_PATH=./seagrow-firebase-key.json
-FIREBASE_DB_URL=https://seagrow-c2522-default-rtdb.firebaseio.com
+FIREBASE_DB_URL=https://seagrow-c2522-default-rtdb.asia-southeast1.firebasedatabase.app
 ```
 
 ### 3. Download Firebase Service Account Key
@@ -140,7 +140,7 @@ Isi `.env` sesuai project Firebase kamu:
 VITE_API_BASE_URL=http://localhost:5001
 VITE_FIREBASE_API_KEY=AIzaSy...
 VITE_FIREBASE_AUTH_DOMAIN=seagrow-c2522.firebaseapp.com
-VITE_FIREBASE_DATABASE_URL=https://seagrow-c2522-default-rtdb.firebaseio.com
+VITE_FIREBASE_DATABASE_URL=https://seagrow-c2522-default-rtdb.asia-southeast1.firebasedatabase.app
 VITE_FIREBASE_PROJECT_ID=seagrow-c2522
 VITE_FIREBASE_STORAGE_BUCKET=seagrow-c2522.firebasestorage.app
 VITE_FIREBASE_MESSAGING_SENDER_ID=85154399098

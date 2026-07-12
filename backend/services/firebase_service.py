@@ -2,10 +2,19 @@
 services/firebase_service.py
 Firebase Realtime Database bridge untuk SeaGrow.
 
-Firebase paths:
-  /sensorData/monitoring real time  → data sensor terbaru (di-update oleh backend)
-  /sensorData/history/<push_id>     → riwayat sensor
-  /devices/SEAGROW-T001/command/net → perintah stepper jaring
+Semua data dikelompokkan per perangkat di bawah /devices/<deviceId>/:
+
+  /devices/SEAGROW-T001/sensorData/monitoring real time  → data sensor terbaru (overwrite)
+  /devices/SEAGROW-T001/sensorData/history/<push_id>     → riwayat sensor (append)
+  /devices/SEAGROW-T001/command/net                      → perintah stepper jaring
+  /devices/SEAGROW-T001/stepper                          → heartbeat ESP32 stepper
+
+Dulu sensorData berdiri sendiri di akar, terpisah dari command/net. Dikelompokkan
+per perangkat begini, menambah alat kedua nanti cukup menambah satu cabang.
+
+PENTING: path ini HARUS sama persis dengan frontend/src/config/firebase.ts. Kalau salah
+satu diubah sendirian, dashboard membaca cabang kosong dan grafiknya diam tanpa error
+apa pun — kegagalan yang paling sulit disadari.
 """
 import os
 from datetime import datetime
@@ -16,9 +25,8 @@ from firebase_admin import credentials, db as firebase_db
 _initialized = False
 DEFAULT_DEVICE = "SEAGROW-T001"
 
-# Path sesuai yang sudah ada di firebase.ts frontend
-REALTIME_PATH = "sensorData/monitoring real time"
-HISTORY_PATH  = "sensorData/history"
+REALTIME_PATH = f"devices/{DEFAULT_DEVICE}/sensorData/monitoring real time"
+HISTORY_PATH  = f"devices/{DEFAULT_DEVICE}/sensorData/history"
 
 
 def init_firebase():
@@ -61,8 +69,8 @@ def _ref(path: str):
 def push_sensor_to_firebase(data: dict):
     """
     Simpan data sensor ke Firebase:
-    1. /sensorData/monitoring real time  → overwrite (latest)
-    2. /sensorData/history/<timestamp>   → append (riwayat)
+    1. devices/<id>/sensorData/monitoring real time  → overwrite (data terbaru)
+    2. devices/<id>/sensorData/history/<push_id>     → append (riwayat)
     """
     ref_rt = _ref(REALTIME_PATH)
     if ref_rt is None:
@@ -145,25 +153,44 @@ def push_net_command(
     triggered_by: str = "manual",
     mode: str = "manual",
     device_id: str = DEFAULT_DEVICE,
+    purpose: str = "manual",
+    drying_hours: int = 0,
 ):
     """
     Tulis perintah stepper jaring ke /devices/<device_id>/command/net
-    action: 'lift' | 'lower' | 'stop'
+
+    action  : 'lift' | 'lower' | 'stop'
+    purpose : 'drying' | 'harvest' | 'manual'
+
+    drying_hours penting untuk fail-safe: ESP32 menyimpan angka ini dan
+    MENURUNKAN JARING SENDIRI setelah waktunya habis, memakai millis()-nya
+    sendiri. Jadi kalau backend/WiFi mati di tengah penjemuran, jaring tetap
+    turun dan benih tidak mati kekeringan. Backend TIDAK mengirim perintah
+    'lower' susulan untuk penjemuran.
+
+    commandId dipakai ESP32 untuk deduplikasi — tanpa itu, ESP32 yang polling
+    akan mengeksekusi perintah yang sama berulang kali.
     """
     ref = _ref(f"devices/{device_id}/command/net")
     if ref is None:
         print("[Firebase] Tidak aktif, perintah net tidak dikirim.")
         return False
     try:
+        now = datetime.now()
         ref.set({
+            "commandId":   int(now.timestamp() * 1000),
             "action":      action,
-            "durationSec": duration_sec,
+            "purpose":     purpose,
+            "motorSec":    duration_sec,
+            "dryingHours": drying_hours,
+            "durationSec": duration_sec,   # alias lama, dipertahankan
             "mode":        mode,
             "triggeredBy": triggered_by,
             "status":      "pending",
-            "timestamp":   datetime.now().isoformat(),
+            "timestamp":   now.isoformat(),
         })
-        print(f"[Firebase] Net command: {action} ({duration_sec}s) by {triggered_by}")
+        extra = f", jemur {drying_hours} jam" if drying_hours else ""
+        print(f"[Firebase] Net command: {action}/{purpose} (motor {duration_sec}s{extra}) by {triggered_by}")
         return True
     except Exception as e:
         print(f"[Firebase] push_net_command error: {e}")

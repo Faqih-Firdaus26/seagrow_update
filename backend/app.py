@@ -41,7 +41,9 @@ def create_app() -> Flask:
 
     # ── Create tables ──
     with app.app_context():
-        from models import User, SensorReading, ControlLog  # noqa: F401
+        from models import (  # noqa: F401
+            User, SensorReading, ControlLog, Schedule, DryingSession,
+        )
         db.create_all()
         _seed_users(db)
 
@@ -49,10 +51,12 @@ def create_app() -> Flask:
     from api.sensor import sensor_bp
     from api.auth import auth_bp
     from api.control import control_bp
+    from api.schedule import schedule_bp
 
-    app.register_blueprint(auth_bp,    url_prefix="/api/auth")
-    app.register_blueprint(sensor_bp,  url_prefix="/api/sensor")
-    app.register_blueprint(control_bp, url_prefix="/api/control")
+    app.register_blueprint(auth_bp,     url_prefix="/api/auth")
+    app.register_blueprint(sensor_bp,   url_prefix="/api/sensor")
+    app.register_blueprint(control_bp,  url_prefix="/api/control")
+    app.register_blueprint(schedule_bp, url_prefix="/api/schedule")
 
     CORS(app,
          resources={r"/api/*": {"origins": "*"}},
@@ -74,6 +78,10 @@ def create_app() -> Flask:
     from services.firebase_service import init_firebase
     init_firebase()
 
+    # ── Scheduler siklus budidaya (jemur 10 harian + panen otomatis) ──
+    from services.scheduler import init_scheduler
+    init_scheduler(app)
+
     return app
 
 
@@ -93,5 +101,11 @@ def _seed_users(db):
 if __name__ == "__main__":
     print("🌊 SeaGrow Backend")
     print("📡 http://localhost:5001")
+
+    # Menandai bahwa reloader Werkzeug akan aktif, supaya scheduler tahu dirinya
+    # sedang di proses pengawas atau di proses anak. Tanpa ini scheduler jalan
+    # dobel dan jaring bisa terangkat dua kali. Lihat services/scheduler.py.
+    os.environ["SEAGROW_RELOADER"] = "1"
+
     app = create_app()
     app.run(debug=True, host="0.0.0.0", port=5001)

@@ -1,0 +1,11 @@
+/* @import wajib berada di paling atas file CSS (spesifikasi CSS).
+   Font dimuat di sini, bukan lewat @import di dalam komponen — yang menunda render. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

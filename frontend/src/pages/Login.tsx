@@ -1,103 +1,109 @@
 import { useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import Swal from 'sweetalert2';
+import { apiLogin, setToken } from '../config/api';
 
+/**
+ * Login SeaGrow.
+ *
+ * Autentikasi tetap ke backend (POST /api/auth/login → JWT), bukan Firebase Auth:
+ * endpoint sensor & kontrol jaring dilindungi @jwt_required() yang memverifikasi
+ * JWT terbitan backend. Firebase ID token akan ditolak di sana.
+ * Karena itu field-nya username, bukan email.
+ */
 export default function Login({ onLogin }: { onLogin: () => void }) {
-  const { login, loading, error } = useAuth();
-  const [u, setU] = useState('');
-  const [p, setP] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await login(u, p);
-    if (ok) onLogin();
+    setLoading(true);
+    try {
+      const res = await apiLogin(username.trim(), password);
+      setToken(res.data.token);
+      onLogin();
+    } catch (err: any) {
+      // Bedakan backend mati dari kredensial salah — keduanya sama-sama "gagal"
+      // di mata pengguna, tapi solusinya beda jauh.
+      const offline = err instanceof TypeError; // fetch gagal → server tak terjangkau
+      Swal.fire({
+        title: 'Login Gagal',
+        text: offline
+          ? 'Tidak bisa menghubungi server. Pastikan backend sudah berjalan di port 5001.'
+          : err?.message || 'Username atau password salah.',
+        icon: 'error',
+        confirmButtonColor: '#0d9488', // teal-600
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div style={{
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fef9c3 100%)',
-      fontFamily: "'Inter', 'Segoe UI', sans-serif",
-    }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-        .lg-input { background: #f8fafc; border: 1.5px solid #e2e8f0;
-          border-radius: 12px; padding: 14px 16px; width: 100%; color: #1e293b; font-size: 15px;
-          outline: none; transition: all 0.2s; box-sizing: border-box; font-family: inherit; }
-        .lg-input:focus { border-color: #0ea5e9; background: #fff; box-shadow: 0 0 0 3px rgba(14,165,233,0.1); }
-        .lg-input::placeholder { color: #94a3b8; }
-        .lg-btn { width: 100%; padding: 15px; border: none; border-radius: 12px; cursor: pointer;
-          font-size: 15px; font-weight: 700; transition: all 0.2s; font-family: inherit;
-          background: linear-gradient(135deg, #0ea5e9, #06b6d4);
-          color: white; box-shadow: 0 4px 16px rgba(14,165,233,0.3); }
-        .lg-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(14,165,233,0.35); }
-        .lg-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-      `}</style>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-blue-50 to-green-50 p-4">
+      <div className="w-full max-w-md bg-white p-8 rounded-lg shadow-lg">
+        <div className="text-center mb-8">
+          {/* Ganti blok ini dengan <img src={logo} .../> kalau sudah punya file logo */}
+          <div className="mx-auto mb-4 w-20 h-20 rounded-full bg-teal-600 flex items-center justify-center">
+            <svg
+              width="40" height="40" viewBox="0 0 24 24" fill="none"
+              stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 7c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
+              <path d="M2 13c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
+              <path d="M2 19c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2" />
+            </svg>
+          </div>
 
-      <div style={{
-        width: '100%', maxWidth: 420, padding: '0 24px',
-        animation: 'fadeUp 0.5s ease',
-      }}>
-        {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{
-            width: 72, height: 72, borderRadius: 22, margin: '0 auto 16px',
-            background: 'linear-gradient(135deg, #0ea5e9, #06b6d4)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 32, boxShadow: '0 8px 32px rgba(14,165,233,0.3)',
-          }}>🌊</div>
-          <h1 style={{ color: '#0f172a', fontSize: 28, fontWeight: 800, margin: '0 0 6px' }}>
-            SeaGrow
-          </h1>
-          <p style={{ color: '#64748b', fontSize: 14, margin: 0 }}>
-            Sistem Monitoring Budidaya Rumput Laut
-          </p>
+          <h2 className="text-3xl font-bold text-teal-600">SeaGrow</h2>
+          <p className="text-gray-600">Sistem Monitoring Budidaya</p>
         </div>
 
-        {/* Card */}
-        <div style={{
-          background: '#ffffff', borderRadius: 20, padding: '36px 32px',
-          boxShadow: '0 4px 24px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04)',
-          border: '1px solid #e2e8f0',
-        }}>
-          <h2 style={{ color: '#334155', fontSize: 18, fontWeight: 700, margin: '0 0 24px' }}>
-            Masuk ke Dashboard
-          </h2>
+        <form onSubmit={submit} className="space-y-6">
+          <div>
+            <label htmlFor="username" className="block text-lg font-semibold text-gray-700">
+              Username
+            </label>
+            <input
+              id="username"
+              type="text"
+              required
+              autoFocus
+              autoComplete="username"
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              className="mt-2 w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
 
-          <form onSubmit={submit}>
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', color: '#475569', fontSize: 13,
-                fontWeight: 600, marginBottom: 8 }}>Username</label>
-              <input className="lg-input" placeholder="Masukkan username" value={u}
-                onChange={e => setU(e.target.value)} required autoFocus />
-            </div>
+          <div>
+            <label htmlFor="password" className="block text-lg font-semibold text-gray-700">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className="mt-2 w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
 
-            <div style={{ marginBottom: 24 }}>
-              <label style={{ display: 'block', color: '#475569', fontSize: 13,
-                fontWeight: 600, marginBottom: 8 }}>Password</label>
-              <input className="lg-input" type="password" placeholder="Masukkan password"
-                value={p} onChange={e => setP(e.target.value)} required />
-            </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {loading ? 'Memproses…' : 'Login'}
+          </button>
+        </form>
 
-            {error && (
-              <div style={{
-                background: '#fef2f2', border: '1px solid #fecaca',
-                borderRadius: 10, padding: '12px 14px', marginBottom: 20,
-                color: '#dc2626', fontSize: 13, fontWeight: 500,
-              }}>⚠️ {error}</div>
-            )}
-
-            <button className="lg-btn" type="submit" disabled={loading}>
-              {loading ? 'Masuk...' : 'Masuk'}
-            </button>
-          </form>
-          
-
-          <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12,
-            marginTop: 20, marginBottom: 0 }}>
-            Default: admin / admin123
-          </p>
-        </div>
+        <p className="text-center text-gray-400 text-sm mt-6">
+          Default: admin / admin123
+        </p>
       </div>
     </div>
   );

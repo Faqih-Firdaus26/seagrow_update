@@ -54,6 +54,27 @@ def _with_calibration(data: dict) -> dict:
     return ml_inference_service.calibrate_sensor_payload(data)
 
 
+def _salinitas_ke_ppm(nilai):
+    """
+    Samakan satuan salinitas menjadi ppm.
+
+    Ada pengirim yang melaporkan dalam ppt (mis. 31.3) dan ada yang dalam ppm (31300).
+    Ambang panen memakai ppm (15.000–45.000), jadi nilai ppt yang lolos begitu saja
+    akan SELALU dianggap di luar ambang — dan jaring tidak akan pernah terangkat.
+    Kegagalan yang tidak menimbulkan error apa pun; cuma panen yang tak kunjung datang.
+
+    Air payau di bawah 1000 ppm praktis air tawar murni — mustahil untuk tambak rumput
+    laut. Jadi angka sekecil itu pasti satuannya ppt.
+    """
+    if nilai is None:
+        return None
+    try:
+        n = float(nilai)
+    except (TypeError, ValueError):
+        return None
+    return n * 1000 if n < 1000 else n
+
+
 # ─── POST /api/sensor/reading ─────────────────────────────────────────────────
 
 @sensor_bp.post("/reading")
@@ -93,7 +114,7 @@ def post_reading():
         device_id=data.get("deviceId", "SEAGROW-T001"),
         message_id=data.get("messageID", data.get("messageId")),
         ph=data.get("pH", data.get("ph")),
-        salinity=data.get("salinity"),
+        salinity=_salinitas_ke_ppm(data.get("salinity")),
         temp_c=data.get("tempC", data.get("temperature")),
         temp_f=data.get("tempF"),
         voltage_ph=data.get("voltagePH"),
@@ -125,7 +146,13 @@ def post_reading():
 @jwt_required()
 def get_latest():
     """Baca data sensor terbaru dari MySQL."""
-    reading = SensorReading.query.order_by(SensorReading.timestamp.desc()).first()
+    # id.desc() sebagai pemecah seri: DATETIME MySQL hanya presisi detik, jadi dua
+    # pembacaan dalam detik yang sama bisa tertukar urutannya.
+    reading = (
+        SensorReading.query
+        .order_by(SensorReading.timestamp.desc(), SensorReading.id.desc())
+        .first()
+    )
     if reading is None:
         return ok(data=OFFLINE_RESPONSE)
     return ok(data=_with_calibration(reading.to_dict()))
@@ -140,7 +167,7 @@ def get_history():
     limit = min(int(request.args.get("limit", 50)), 200)
     rows = (
         SensorReading.query
-        .order_by(SensorReading.timestamp.desc())
+        .order_by(SensorReading.timestamp.desc(), SensorReading.id.desc())
         .limit(limit)
         .all()
     )

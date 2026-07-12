@@ -26,7 +26,32 @@ const DEFAULT: ProcessedSensor = {
   isOnline: false, hasData: false, lastUpdate: null, raw: null,
 };
 
-function process(raw: SensorData): ProcessedSensor {
+/**
+ * Node Firebase yang sama ditulis oleh DUA sumber dengan format berbeda:
+ *
+ *   backend SeaGrow      salinity = 31300  (ppm)   timestamp = "2026-07-12T10:03:25"
+ *   ESP32 gateway        salinity = 31.3   (ppt)   ts        = 1783835509  (epoch detik)
+ *
+ * Tanpa disamakan, angka ppt dibagi 1000 lagi oleh dashboard dan grafik salinitas
+ * terjun ke nol — persis gejala yang terlihat. Semua pembacaan disamakan di SINI,
+ * sebelum menyentuh kartu maupun grafik, supaya sisa kode cukup mengenal satu format.
+ */
+export function normalize(raw: SensorData): SensorData {
+  const sal = raw.salinity;
+
+  // Air laut ~30 ppt = ~30.000 ppm. Angka di bawah 1000 mustahil sebagai ppm untuk
+  // air payau (itu hampir air tawar murni), jadi aman disimpulkan satuannya ppt.
+  const salPpm = sal == null ? null : (sal < 1000 ? sal * 1000 : sal);
+
+  // Backend memakai `timestamp` ISO; gateway memakai `ts` epoch detik.
+  const waktu = raw.timestamp
+    ?? (raw.ts != null ? new Date(raw.ts * 1000).toISOString() : null);
+
+  return { ...raw, salinity: salPpm, timestamp: waktu };
+}
+
+function process(input: SensorData): ProcessedSensor {
+  const raw = normalize(input);
   const hasData = raw.status !== 'offline' && (
     raw.pH != null || raw.tempC != null || raw.salinity != null
   );
@@ -83,10 +108,11 @@ export function useSensorHistory(limit = 30) {
       getSensorHistoryRef(limit),
       (snap) => {
         const val = snap.val();
-        if (val) {
-          const arr = Object.values(val) as SensorData[];
-          setHistory(arr.reverse()); // terbaru dulu
-        }
+        // Riwayat yang kosong HARUS mengosongkan grafik. Kalau `if (val)` saja, data
+        // lama tetap tergambar setelah Firebase dibersihkan — grafik berbohong.
+        if (!val) { setHistory([]); return; }
+        const arr = (Object.values(val) as SensorData[]).map(normalize);
+        setHistory(arr.reverse()); // terbaru dulu
       },
     );
     return () => unsub();
