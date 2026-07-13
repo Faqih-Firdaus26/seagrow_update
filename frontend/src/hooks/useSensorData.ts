@@ -74,29 +74,65 @@ function process(input: SensorData): ProcessedSensor {
   };
 }
 
-/** Hook: subscribe Firebase Realtime untuk data sensor terbaru */
+const waktuOf = (d: SensorData): number => {
+  const t = normalize(d).timestamp;
+  const ms = t ? Date.parse(t) : NaN;
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
+/**
+ * Hook: pembacaan sensor TERBARU.
+ *
+ * Membaca DUA node sekaligus, lalu memakai yang paling baru:
+ *
+ *   sensorData/monitoring real time  ← ditulis backend (lewat POST /api/sensor/reading)
+ *   sensorData/history (entry akhir) ← ditulis backend DAN gateway ESP32
+ *
+ * Gateway ESP32 menulis langsung ke Firebase dan hanya menyentuh `history`; node
+ * `monitoring real time` tidak pernah diperbaruinya. Kalau kartu hanya membaca node
+ * itu, ia membeku di data terakhir yang ditulis backend sementara grafik terus
+ * bergerak — kartu dan grafik menampilkan angka yang berbeda untuk hal yang sama.
+ *
+ * Dengan memilih yang paling baru, kartu selalu setuju dengan ujung grafik, siapa pun
+ * penulisnya. Kalau nanti gateway dimatikan atau formatnya disamakan, ini tetap benar.
+ */
 export function useSensorRealtime() {
-  const [sensor, setSensor]       = useState<ProcessedSensor>(DEFAULT);
-  const [connected, setConnected] = useState(false);
+  const [dariRealtime, setDariRealtime] = useState<SensorData | null>(null);
+  const [dariHistory,  setDariHistory]  = useState<SensorData | null>(null);
+  const [connected,    setConnected]    = useState(false);
 
   useEffect(() => {
-    const unsub = onValue(
+    const unsubRt = onValue(
       getSensorRealtimeRef(),
       (snap) => {
         const val = snap.val();
-        if (val) {
-          setSensor(process(val as SensorData));
-          setConnected(true);
-        } else {
-          setConnected(false);
-        }
+        setDariRealtime(val ? (val as SensorData) : null);
+        if (val) setConnected(true);
       },
       () => setConnected(false),
     );
-    return () => unsub();
+
+    const unsubHist = onValue(
+      getSensorHistoryRef(1),
+      (snap) => {
+        const val = snap.val();
+        if (!val) { setDariHistory(null); return; }
+        const arr = Object.values(val) as SensorData[];
+        setDariHistory(arr[arr.length - 1] ?? null);
+        setConnected(true);
+      },
+      () => setConnected(false),
+    );
+
+    return () => { unsubRt(); unsubHist(); };
   }, []);
 
-  return { sensor, connected };
+  const terbaru =
+    dariRealtime && dariHistory
+      ? (waktuOf(dariHistory) >= waktuOf(dariRealtime) ? dariHistory : dariRealtime)
+      : (dariHistory ?? dariRealtime);
+
+  return { sensor: terbaru ? process(terbaru) : DEFAULT, connected };
 }
 
 /** Hook: subscribe Firebase untuk riwayat sensor */
